@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">Key Vault replication in existing Container Apps environments</title>
+  <desc id="description">Two existing regional Container Apps environments host the Files jobs and two Key Vault jobs each. Existing regional identities, private endpoints, messaging, and vaults are reused. The primary is active after explicit verification; the secondary remains fenced.</desc>
+  <defs>
+    <marker id="blue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0078d4"/></marker>
+    <marker id="orange" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f7630c"/></marker>
+    <marker id="green" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#107c10"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #000; }
+      .heading { font-size: 28px; font-weight: 700; }
+      .region { font-size: 22px; font-weight: 700; }
+      .label { font-size: 18px; font-weight: 600; }
+      .detail { font-size: 15px; }
+      .env { fill: none; stroke: #0078d4; stroke-width: 3; }
+      .event { fill: #fff4ce; stroke: #f7630c; stroke-width: 2; }
+      .job { fill: #dff6dd; stroke: #107c10; stroke-width: 2; }
+      .service { fill: #cfe4fa; stroke: #0078d4; stroke-width: 2; }
+      .fenced { stroke: #667085; stroke-dasharray: 9 6; }
+      .private { fill: none; stroke: #0078d4; stroke-width: 3; marker-end: url(#blue); }
+      .route { fill: none; stroke: #f7630c; stroke-width: 3; stroke-dasharray: 8 5; marker-end: url(#orange); }
+      .copy { fill: none; stroke: #107c10; stroke-width: 4; marker-end: url(#green); }
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#fff"/>
+  <text x="40" y="45" class="heading">Existing Container Apps environments for Key Vault replication</text>
+  <text x="40" y="80" class="detail">Existing-only finalization | two regional managed identities | no new delegated subnet or environment</text>
+  <text x="40" y="108" class="detail">Illustration only; not production use. Apply verifies probes first; Activate enables only one authority.</text>
+
+  <rect x="30" y="145" width="740" height="540" rx="14" class="env"/>
+  <rect x="830" y="145" width="740" height="540" rx="14" class="env"/>
+  <text x="55" y="182" class="region">East US - existing Files environment</text>
+  <text x="855" y="182" class="region">Central US - existing Files environment</text>
+
+  <rect x="55" y="220" width="220" height="95" rx="9" class="service"/>
+  <text x="75" y="250" class="label">Existing Files job</text>
+  <text x="75" y="278" class="detail">Referenced, unchanged</text>
+  <rect x="300" y="220" width="220" height="95" rx="9" class="job"/>
+  <text x="320" y="250" class="label">Key Vault event job</text>
+  <text x="320" y="278" class="detail">Existing primary UAMI</text>
+  <rect x="545" y="220" width="200" height="95" rx="9" class="job"/>
+  <text x="565" y="250" class="label">Reconcile job</text>
+  <text x="565" y="278" class="detail">Every five minutes</text>
+
+  <rect x="855" y="220" width="220" height="95" rx="9" class="service"/>
+  <text x="875" y="250" class="label">Existing Files job</text>
+  <text x="875" y="278" class="detail">Referenced, unchanged</text>
+  <rect x="1100" y="220" width="220" height="95" rx="9" class="job fenced"/>
+  <text x="1120" y="250" class="label">Event job - FENCED</text>
+  <text x="1120" y="278" class="detail">Existing secondary UAMI</text>
+  <rect x="1345" y="220" width="200" height="95" rx="9" class="job fenced"/>
+  <text x="1365" y="250" class="label">Reconcile - FENCED</text>
+  <text x="1365" y="278" class="detail">Manual until promotion</text>
+
+  <rect x="55" y="375" width="210" height="95" rx="9" class="event"/>
+  <text x="75" y="405" class="label">Existing Event Grid</text>
+  <text x="75" y="433" class="detail">Muted until activation</text>
+  <rect x="300" y="375" width="210" height="95" rx="9" class="service"/>
+  <text x="320" y="405" class="label">Existing queue</text>
+  <text x="320" y="433" class="detail">Private + DLQ</text>
+  <rect x="545" y="375" width="200" height="95" rx="9" class="service"/>
+  <text x="565" y="405" class="label">Coordination Blob</text>
+  <text x="565" y="433" class="detail">Lease + lineage</text>
+
+  <rect x="855" y="375" width="210" height="95" rx="9" class="event"/>
+  <text x="875" y="405" class="label">Existing Event Grid</text>
+  <text x="875" y="433" class="detail">Muted during primary authority</text>
+  <rect x="1100" y="375" width="210" height="95" rx="9" class="service"/>
+  <text x="1120" y="405" class="label">Existing queue</text>
+  <text x="1120" y="433" class="detail">No active receiver</text>
+  <rect x="1345" y="375" width="200" height="95" rx="9" class="service"/>
+  <text x="1365" y="405" class="label">Coordination Blob</text>
+  <text x="1365" y="433" class="detail">Existing regional state</text>
+
+  <rect x="55" y="535" width="315" height="95" rx="9" class="service"/>
+  <text x="75" y="565" class="label">Existing primary + secondary vaults</text>
+  <text x="75" y="593" class="detail">Private endpoints reachable from this environment</text>
+  <rect x="400" y="535" width="345" height="95" rx="9" class="service"/>
+  <text x="420" y="565" class="label">Existing registry + approved logging</text>
+  <text x="420" y="593" class="detail">Immutable image digest / environment workspace</text>
+  <rect x="855" y="535" width="315" height="95" rx="9" class="service"/>
+  <text x="875" y="565" class="label">Existing secondary + primary vaults</text>
+  <text x="875" y="593" class="detail">Same private reachability gate for failover</text>
+  <rect x="1200" y="535" width="345" height="95" rx="9" class="service"/>
+  <text x="1220" y="565" class="label">Existing registry + approved logging</text>
+  <text x="1220" y="593" class="detail">No new environment or private DNS zone</text>
+
+  <path d="M265 422 C280 422 280 267 300 267" class="route"/>
+  <path d="M410 375 L410 315" class="private"/>
+  <path d="M645 375 L645 315" class="private"/>
+  <path d="M410 220 L410 535" class="copy"/>
+  <path d="M645 220 L645 375" class="private"/>
+  <path d="M1210 375 L1210 315" class="route"/>
+  <path d="M1445 375 L1445 315" class="route"/>
+
+  <rect x="340" y="730" width="920" height="110" rx="12" class="event"/>
+  <text x="370" y="765" class="label">Existing delegated provisioning UAMI (management plane only)</text>
+  <text x="370" y="798" class="detail">Audit -> preview -> fenced Apply -> private probes -> initial reconciliation -> explicit Activate</text>
+  <path d="M800 730 L500 685" class="private"/>
+  <path d="M900 730 L1200 685" class="private"/>
+</svg>

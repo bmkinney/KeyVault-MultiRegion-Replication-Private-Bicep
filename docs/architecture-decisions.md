@@ -22,6 +22,7 @@ Approved through interactive clarification on 2026-10-09.
 | Existing worker identities / Contributor operators (later refinement) | Optional existing UAMI IDs; external-permissions mode references prepared workers/vaults/topics and omits all IAM writes | Administrator-owned runtime grants without elevating deployment operators; default managed-permissions path retained |
 | Delegated provisioning (later refinement) | Contributor-triggered keyless ACI jobs use a supplied precreated provisioning UAMI for worker/principal-bearing bootstrap and scoped grants; ordinary infrastructure stays under Contributor | Active creation without user IAM-administrator roles, explicit staged previews/completion, no shared-key staging; identity attachment is privileged delegation rather than trigger-only isolation |
 | Existing networks (later refinement) | Per-region `new` (default), `newSubnet`, or `existing` network mode; reused VNets/subnets/DNS zones are referenced, never redeployed; vault endpoints for reused vaults only when listed | Customers who cannot add address space or firewall rules; mirrors the Azure Files replication project; default behavior unchanged |
+| Existing Container Apps finalization (2026-12-04) | Optional audit/finalization path deploys two jobs per region into the existing Files Container Apps environments, using two different existing regional UAMIs and the existing provisioning UAMI | Customer will not create a new delegated subnet or runtime identity; jobs and routes remain fenced until private probes and initial reconciliation succeed |
 
 ## Implementation refinements
 
@@ -67,6 +68,16 @@ Approved through interactive clarification on 2026-10-09.
 - AMPLS uses a preview ARM API because its current public schema is preview.
   Microsoft Learn is the reference when the MCP schema resolver cannot provide
   that resource type. Other resources use supported pinned API versions.
+- The Container Apps path never adopts an environment or resource by a
+  caller-supplied name alone. The audit requires full environment, workspace,
+  registry, vault, and UAMI resource IDs; it rejects mutable images, active old
+  workers/routes, unrelated named jobs, and missing existing prerequisites.
+- A managed environment can host multiple apps/jobs, but its infrastructure subnet
+  remains dedicated to that environment. The finalization path references the
+  existing environment; it cannot create a second environment on its subnet.
+- Container Apps console logging replaces Functions telemetry only when the
+  customer explicitly approves the existing environment workspace. Function
+  AMPLS settings are not silently assumed to apply.
 
 ## Not yet selected or verified
 

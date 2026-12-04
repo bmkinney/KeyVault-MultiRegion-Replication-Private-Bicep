@@ -28,6 +28,8 @@ certify this custom application's behavior. Local and live tests are separate.
 | Functions Service Bus binding and extension bundle | [Service Bus bindings](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus) |
 | Functions identity connections and exact roles | [Connections](https://learn.microsoft.com/en-us/azure/azure-functions/manage-connections?pivots=functions-auth-identity&tabs=host) |
 | Flex hosting, always-ready costs and scaling | [Flex Consumption](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan) |
+| Container Apps Jobs and shared environment networking | [Jobs](https://learn.microsoft.com/en-us/azure/container-apps/jobs) · [Networking](https://learn.microsoft.com/en-us/azure/container-apps/networking) |
+| Environment-specific job logs | [Log monitoring](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring) |
 | Flex delegation, deployment identity, Portal limitations | [Configure Flex](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-how-to) |
 | Host services and Azure Files limitations | [Functions storage](https://learn.microsoft.com/en-us/azure/azure-functions/storage-considerations) |
 | Supported private deployment and remote build | [Deployment technologies](https://learn.microsoft.com/en-us/azure/azure-functions/functions-deployment-technologies) |

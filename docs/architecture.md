@@ -12,6 +12,12 @@ it in [Microsoft Excalidraw](https://aka.ms/excalidraw). The diagram uses the
 published East US/Central US example; deployment-specific region overrides do
 not change the logical topology.
 
+The primary diagram shows the original, self-contained Flex Consumption
+deployment. For a partially deployed customer environment that reuses existing
+vaults and the Files Container Apps environments, see the
+[Container Apps Jobs architecture](#existing-container-apps-jobs-cutover) and its
+[editable source](images/architecture-container-apps.excalidraw).
+
 The following GitHub-rendered flow shows the same logical services. Regional
 boxes are **not** VNet boundaries: PaaS services remain Azure-managed resources,
 accessed through endpoints in each region's VNet.
@@ -70,6 +76,76 @@ Private application/SCM publication requires a connected workstation or runner;
 ARM/Entra management traffic is separate. Client application redirection and
 writer fencing are operational actions, not automatic DNS failover.
 
+## Existing Container Apps Jobs cutover
+
+![Key Vault replication jobs in existing regional Container Apps environments](images/architecture-container-apps.svg)
+
+The [finalization workflow](deployment-finalization.md) is an alternative hosting
+path for customers that already have the Files replication environments. It does
+not deploy a new environment, delegated subnet, runtime identity, vault, or
+private DNS topology. It references the existing regional environment IDs and
+attaches two different, customer-prepared regional UAMIs—matching the one-UAMI-
+per-region pattern in the Files repository.
+
+```mermaid
+flowchart TB
+  subgraph PE["East US — existing Files Container Apps environment"]
+    PEFILES["Existing Files job"]
+    PEVENT["Key Vault event job<br/>UAMI + Event trigger"]
+    PEREC["Key Vault reconcile job<br/>UAMI + five-minute Schedule"]
+    PEBUS[("Existing kv-events queue")]
+    PEBLOB[("Existing coordination Blob")]
+    PEV["Existing primary vault"]
+    SERV["Existing destination vault"]
+    PEBUS --> PEVENT
+    PEBLOB --> PEREC
+    PEVENT -->|"private endpoints; source/current state"| PEV
+    PEVENT -->|"private endpoint; destination"| SERV
+    PEREC -->|"lease + lineage"| PEBLOB
+    PEREC --> PEV
+    PEREC --> SERV
+  end
+  subgraph SE["Central US — existing Files Container Apps environment"]
+    SEFILES["Existing Files standby job"]
+    SEEVENT["Key Vault event job<br/>FENCED"]
+    SEREC["Key Vault reconcile job<br/>Manual / FENCED"]
+    SEBUS[("Existing kv-events queue")]
+    SEBLOB[("Existing coordination Blob")]
+    SEBUS -.-> SEEVENT
+    SEBLOB -.-> SEREC
+  end
+  PEG["Existing Event Grid system topic"] -.->|"Trusted service; route muted until activation"| PEBUS
+  SEG["Existing Event Grid system topic"] -.->|"Muted during primary authority"| SEBUS
+  PROV["Existing delegated provisioning UAMI<br/>short-lived ACI stages"] -->|"Preview, deploy jobs/routes/alerts"| PE
+  PROV -->|"No runtime attachment"| SE
+  classDef env fill:#DFF6DD,stroke:#107C10,color:#000;
+  classDef fence stroke:#667085,stroke-dasharray:5 5;
+  class PE,SE env;
+  class SE,SEEVENT,SEREC fence;
+```
+
+The cutover keeps four Key Vault job resources:
+
+| Job | Trigger when authoritative | Trigger while standby | Purpose |
+| --- | --- | --- | --- |
+| `events` | Service Bus event | Manual, fenced | Copy one validated queue message/event batch |
+| `reconcile` | Every five minutes | Manual, fenced | Current-state inventory, drift/lag heartbeat |
+
+`-Apply` creates/verifies these jobs with both triggers set to Manual and
+`REPLICATION_ENABLED=false`. Read-only probes test private DNS plus vault metadata,
+coordination Blob, queue peek, identity, and image startup from each environment.
+Only `-Apply -Activate` first runs the authoritative reconciliation, then enables
+that region's event and schedule triggers and unmutes its existing/created route.
+The secondary remains fenced. The Functions publishing/SCM path and Function
+private endpoint are not used by this topology.
+
+The existing Files environments supply networking and console logging only. A
+Files environment does not automatically grant Key Vault access: both vault,
+coordination storage, Service Bus, and registry connectivity/DNS must remain
+private and reachable from that environment. Existing private endpoints in a
+different, unconnected VNet are not sufficient. The audit records that
+limitation, and the in-environment probes are release gates.
+
 ## Independent regional stamps
 
 Each depicted vault may instead be an existing same-subscription vault in another
@@ -83,7 +159,7 @@ topology is unchanged; configured regional locations must match the selected vau
 | Functions integration | `10.35.1.0/24` | `10.36.1.0/24` |
 | Private endpoints | `10.35.0.0/24` | `10.36.0.0/24` |
 | Local vault role | Authoritative by default | Replica by default |
-| Worker | Enabled only after activation | Fenced by default |
+| Worker | Function by default; Jobs finalization alternative | Fenced by default |
 | Storage | Local StorageV2 ZRS | Local StorageV2 ZRS |
 | Messaging | Local Service Bus Premium | Local Service Bus Premium |
 | Monitoring | Local workspace/Insights/AMPLS | Local workspace/Insights/AMPLS |

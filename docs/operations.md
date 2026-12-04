@@ -15,7 +15,7 @@ controlled recovery within 30 minutes. These are acceptance targets, not Azure
 guarantees. Define outage RPO from the last confirmed replicated state, not
 from an assumed 60-second maximum.
 
-Use the private workspace query:
+For the original Function deployment, use the private workspace query:
 
 ```kusto
 AppTraces
@@ -39,6 +39,21 @@ Alert thresholds:
 | Worker failure/expiry/drift | Any structured warning selected by the log rule |
 | Replication lag | Reported completed-copy lag > 60 seconds |
 | Active reconciliation heartbeat | No successful completion in 15 minutes |
+
+For the existing Container Apps Jobs finalization path, query the environment's
+approved workspace instead:
+
+```kusto
+ContainerAppConsoleLogs_CL
+| where TimeGenerated > ago(1h)
+| where Log_s startswith "MRKV "
+| extend report = parse_json(substring(Log_s, 5))
+| project TimeGenerated, report.worker, report
+| order by TimeGenerated desc
+```
+
+The new alert rules filter on the `worker` field so Files and Key Vault jobs can
+share one environment workspace without confusing their health.
 
 Lag is reported on actual copies, not unchanged reconciliation reads. Absence
 of lag records alone does not prove health; heartbeat and synthetic checks are
@@ -85,6 +100,20 @@ assignment. Reader-only grants cannot fence a writer with another effective
 grant. Review inherited roles, other policies, and desired state; a deployment
 can restore worker grants that an incident operator revoked manually.
 Keep managed-vault authorization parameters unchanged during promotion/failback.
+
+### Container Apps Jobs fence and promotion
+
+For the finalization path, do not use Function app settings as a fence:
+
+1. Mute the old authoritative Event Grid route.
+2. Set both that region's jobs to Manual triggers with `REPLICATION_ENABLED=false`.
+3. Stop/drain all running executions and independently verify none remain.
+4. Confirm the new authoritative region's identity and destination-write access.
+5. Run its reconciliation job and verify a zero-failure result before using
+   `-Apply -Activate` with the new `authoritativeRegion`.
+
+Rerunning `-Apply` with no `-Activate` deliberately keeps all four jobs and
+routes fenced; it is safe for a pre-cutover review but is not a promotion action.
 
 ## Failback to East US
 

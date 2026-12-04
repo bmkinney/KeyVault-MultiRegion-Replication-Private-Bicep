@@ -1,5 +1,26 @@
 # Local validation and remaining deployment gates
 
+For the existing-only Container Apps finalization path, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.unit.test_finalization tests.unit.test_job tests.unit.test_bindings tests.unit.test_replication tests.unit.test_coordination -v
+.\.venv\Scripts\python.exe -m unittest tests.infrastructure.test_jobs_template -v
+az bicep build --file .\infra\modules\container-jobs.bicep --stdout
+```
+
+The template test evaluates active and fenced configurations with local Bicep
+snapshots. Audit/delegation tests use Azure doubles. Image build/pull, actual
+identity permissions, private routing/DNS, scaler operation, logs/alerts, and
+replication/failover acceptance still require the customer's Azure environment.
+
+On 2026-12-04, 181 unit tests, 32 compiled-main infrastructure assertions,
+5 provisioning-template tests, and the evaluated active/fenced Container Apps
+job test passed (219 total).
+The new job template compiled, the PowerShell wrapper parsed, and `pip check`
+passed. The existing main template also compiled with its pre-existing linter
+warnings. No customer subscription was audited or changed, and no container
+image build/pull was performed locally.
+
 Recorded 2026-10-09. No Azure resources were created or changed.
 
 | Check | Actual result |

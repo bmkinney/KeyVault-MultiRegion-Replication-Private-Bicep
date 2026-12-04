@@ -1,0 +1,9 @@
+{
+  "primaryEnvironmentResourceId": "/subscriptions/<subscription-id>/resourceGroups/<files-primary-group>/providers/Microsoft.App/managedEnvironments/<primary-environment>",
+  "secondaryEnvironmentResourceId": "/subscriptions/<subscription-id>/resourceGroups/<files-secondary-group>/providers/Microsoft.App/managedEnvironments/<secondary-environment>",
+  "primaryLogAnalyticsWorkspaceResourceId": "/subscriptions/<subscription-id>/resourceGroups/<logs-group>/providers/Microsoft.OperationalInsights/workspaces/<files-primary-workspace>",
+  "secondaryLogAnalyticsWorkspaceResourceId": "/subscriptions/<subscription-id>/resourceGroups/<logs-group>/providers/Microsoft.OperationalInsights/workspaces/<files-secondary-workspace>",
+  "registryResourceId": "/subscriptions/<subscription-id>/resourceGroups/<registry-group>/providers/Microsoft.ContainerRegistry/registries/<registry>",
+  "containerImage": "<registry>.azurecr.io/keyvault-replication@sha256:<64-character-image-digest>",
+  "acceptEnvironmentLogging": false
+}

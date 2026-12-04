@@ -21,6 +21,10 @@ The same notice is available in [DISCLAIMER.md](DISCLAIMER.md).
 
 ## Deployment paths
 
+- [Audit and finalize into existing Container Apps environments](docs/deployment-finalization.md):
+  reuse existing vaults, two existing regional worker identities and the existing
+  provisioning identity; audit a partial deployment, preview four jobs, and
+  explicitly deploy/verify/activate without creating identities or networking.
 - [Bicep deployment](docs/deployment-bicep.md): subscription-scope deployment,
   private code publication, activation, and acceptance checks.
 - [Azure Portal deployment](docs/deployment-portal.md): manually reproduce the
@@ -47,12 +51,12 @@ The same notice is available in [DISCLAIMER.md](DISCLAIMER.md).
 
 | Area | Configuration |
 | --- | --- |
-| Compute | Two Linux Python 3.12 Flex Consumption apps |
+| Compute | Two Linux Python 3.12 Flex Consumption apps by default; alternatively four jobs in two existing Container Apps environments |
 | Authority | One writer at a time; manually fenced promotion/failback |
 | Replication | Selected current secret values/properties; unmanaged destination collisions rejected by default |
 | Recovery | Initial/periodic reconciliation every five minutes; retry-safe lineage |
-| Networking | Isolated VNets by default, or [reused existing VNets and private DNS](docs/existing-networks.md); local endpoints to both vaults, private storage/messaging/app access |
-| Telemetry | Regional Log Analytics/Application Insights and private-only AMPLS |
+| Networking | Isolated VNets by default, [reused existing VNets and private DNS](docs/existing-networks.md), or the existing Files Container Apps environments through the [finalization path](docs/deployment-finalization.md) |
+| Telemetry | Regional Log Analytics/Application Insights and private-only AMPLS by default; the existing Container Apps path explicitly adopts approved environment logging |
 | Identity | Managed identities; vault access policies by default or per-vault RBAC; other services use RBAC; shared keys/local authentication disabled |
 
 New solution-managed vaults default to **Vault access policy**. RBAC is an
@@ -66,8 +70,10 @@ identity and trusted-service exception on the Microsoft backbone. Event Grid
 dead-letter writes use a similar explicit exception. No replicated secret value
 is placed into an event, coordination blob, or application log.
 
-Both workers and event routes start inactive. Publishing code does not enable
-replication. Activation is an explicit deployment/configuration step.
+Both workers and event routes start inactive. Publishing code or an immutable
+container image does not enable replication. Activation is an explicit
+deployment/configuration step after fencing, private-access probes, and initial
+reconciliation.
 
 ## Configure parameters, not templates
 

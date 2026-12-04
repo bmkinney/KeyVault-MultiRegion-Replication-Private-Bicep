@@ -1,0 +1,31 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "GitHub Copilot",
+  "elements": [
+    {"id":"title","type":"text","x":30,"y":25,"width":1540,"height":60,"text":"Existing Container Apps environments for Key Vault replication","fontSize":28,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"subtitle","type":"text","x":30,"y":82,"width":1540,"height":60,"text":"Existing-only finalization: two regional UAMIs, four fenced jobs, no new delegated subnet or environment.\nApply verifies; Activate enables only the selected authority.","fontSize":17,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"primary-env","type":"rectangle","x":30,"y":160,"width":740,"height":520,"strokeColor":"#0078D4","backgroundColor":"transparent","strokeWidth":3,"fillStyle":"solid"},
+    {"id":"secondary-env","type":"rectangle","x":830,"y":160,"width":740,"height":520,"strokeColor":"#0078D4","backgroundColor":"transparent","strokeWidth":3,"fillStyle":"solid"},
+    {"id":"primary-title","type":"text","x":55,"y":185,"width":680,"height":40,"text":"East US - existing Files Container Apps environment","fontSize":21,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"secondary-title","type":"text","x":855,"y":185,"width":680,"height":40,"text":"Central US - existing Files Container Apps environment","fontSize":21,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"p-files","type":"rectangle","x":55,"y":250,"width":210,"height":90,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","boundElements":[{"type":"text","id":"p-files-text"}]},
+    {"id":"p-files-text","type":"text","x":70,"y":265,"width":180,"height":60,"text":"Existing Files job\nReferenced, unchanged","fontSize":16,"fontFamily":2,"strokeColor":"#000000","containerId":"p-files","textAlign":"center","verticalAlign":"middle"},
+    {"id":"p-event","type":"rectangle","x":300,"y":250,"width":210,"height":90,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","boundElements":[{"type":"text","id":"p-event-text"}]},
+    {"id":"p-event-text","type":"text","x":315,"y":265,"width":180,"height":60,"text":"Key Vault event job\nExisting primary UAMI","fontSize":16,"fontFamily":2,"strokeColor":"#000000","containerId":"p-event","textAlign":"center","verticalAlign":"middle"},
+    {"id":"p-reconcile","type":"rectangle","x":545,"y":250,"width":200,"height":90,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","boundElements":[{"type":"text","id":"p-reconcile-text"}]},
+    {"id":"p-reconcile-text","type":"text","x":560,"y":265,"width":170,"height":60,"text":"Reconcile job\nEvery five minutes","fontSize":16,"fontFamily":2,"strokeColor":"#000000","containerId":"p-reconcile","textAlign":"center","verticalAlign":"middle"},
+    {"id":"s-files","type":"rectangle","x":855,"y":250,"width":210,"height":90,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","boundElements":[{"type":"text","id":"s-files-text"}]},
+    {"id":"s-files-text","type":"text","x":870,"y":265,"width":180,"height":60,"text":"Existing Files job\nReferenced, unchanged","fontSize":16,"fontFamily":2,"strokeColor":"#000000","containerId":"s-files","textAlign":"center","verticalAlign":"middle"},
+    {"id":"s-event","type":"rectangle","x":1100,"y":250,"width":210,"height":90,"strokeColor":"#667085","backgroundColor":"#DFF6DD","strokeStyle":"dashed","fillStyle":"solid","boundElements":[{"type":"text","id":"s-event-text"}]},
+    {"id":"s-event-text","type":"text","x":1115,"y":265,"width":180,"height":60,"text":"Event job - FENCED\nExisting secondary UAMI","fontSize":16,"fontFamily":2,"strokeColor":"#000000","containerId":"s-event","textAlign":"center","verticalAlign":"middle"},
+    {"id":"s-reconcile","type":"rectangle","x":1345,"y":250,"width":200,"height":90,"strokeColor":"#667085","backgroundColor":"#DFF6DD","strokeStyle":"dashed","fillStyle":"solid","boundElements":[{"type":"text","id":"s-reconcile-text"}]},
+    {"id":"s-reconcile-text","type":"text","x":1360,"y":265,"width":170,"height":60,"text":"Reconcile - FENCED\nManual until promotion","fontSize":16,"fontFamily":2,"strokeColor":"#000000","containerId":"s-reconcile","textAlign":"center","verticalAlign":"middle"},
+    {"id":"p-deps","type":"rectangle","x":55,"y":420,"width":690,"height":190,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","boundElements":[{"type":"text","id":"p-deps-text"}]},
+    {"id":"p-deps-text","type":"text","x":75,"y":445,"width":650,"height":140,"text":"Existing dependencies\nEvent Grid -> Service Bus queue + DLQ\nCoordination Blob + immutable image registry\nBoth vault private endpoints + approved environment workspace","fontSize":17,"fontFamily":2,"strokeColor":"#000000","containerId":"p-deps","textAlign":"center","verticalAlign":"middle"},
+    {"id":"s-deps","type":"rectangle","x":855,"y":420,"width":690,"height":190,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeStyle":"dashed","boundElements":[{"type":"text","id":"s-deps-text"}]},
+    {"id":"s-deps-text","type":"text","x":875,"y":445,"width":650,"height":140,"text":"Existing standby dependencies\nRoute and jobs remain fenced\nPrivate reachability, registry pull and logging must also pass probes\nReady only for approved manual promotion","fontSize":17,"fontFamily":2,"strokeColor":"#000000","containerId":"s-deps","textAlign":"center","verticalAlign":"middle"},
+    {"id":"provisioner","type":"rectangle","x":350,"y":750,"width":900,"height":105,"strokeColor":"#F7630C","backgroundColor":"#FFF4CE","fillStyle":"solid","boundElements":[{"type":"text","id":"provisioner-text"}]},
+    {"id":"provisioner-text","type":"text","x":375,"y":770,"width":850,"height":70,"text":"Existing provisioning UAMI - management plane only\nAudit -> preview -> fenced Apply -> private probes -> initial reconciliation -> Activate","fontSize":18,"fontFamily":2,"strokeColor":"#000000","containerId":"provisioner","textAlign":"center","verticalAlign":"middle"}
+  ]
+}

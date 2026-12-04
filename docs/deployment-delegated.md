@@ -1,5 +1,10 @@
 # Contributor-triggered delegated provisioning
 
+For a partially deployed solution that must use **only existing identities** and
+the Files Container Apps environments, use
+[audit and finalization](deployment-finalization.md) instead. The workflow below
+can create missing identities and deploys Function workers.
+
 **Illustration only; not intended for production use.** This guide is subject to
 the [sample code disclaimer](../DISCLAIMER.md). No live Azure/ACI deployment has
 been qualified by the local tests.
