@@ -1,7 +1,6 @@
 """Audit first, then explicitly finalize existing-only ACA jobs using the existing provisioner."""
 
 import argparse
-import copy
 import json
 import re
 import subprocess
@@ -47,17 +46,20 @@ class Finalization(DelegatedDeployment):
         properties = job["properties"]
         if properties.get("provisioningState") != "Succeeded":
             raise RuntimeError(f"{job_name}: deployment did not produce a ready job")
-        template = copy.deepcopy(properties["template"])
-        container = template["containers"][0]
-        if container.get("name") != "worker" or len(template["containers"]) != 1:
+        source_containers = properties["template"].get("containers", [])
+        if len(source_containers) != 1 or source_containers[0].get("name") != "worker":
             raise ValueError("Unexpected job container template")
+        source = source_containers[0]
+        allowed = ("args", "command", "env", "image", "name", "resources")
+        container = {key: source[key] for key in allowed if key in source}
+        container = json.loads(json.dumps(container))
         container["args"] = ["probe" if probe else mode]
         if not probe:
             for variable in container["env"]:
                 if variable["name"] == "REPLICATION_ENABLED":
                     variable["value"] = "true"
         body = self.directory / f"{uuid4().hex}-execution.json"
-        body.write_text(json.dumps(template), encoding="utf-8")
+        body.write_text(json.dumps({"containers": [container]}), encoding="utf-8")
         execution = self.query(
             "rest", "--method", "post", "--url",
             f"https://management.azure.com{job_id}/start?api-version=2025-01-01",

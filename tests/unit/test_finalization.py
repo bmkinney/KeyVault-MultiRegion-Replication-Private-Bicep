@@ -269,6 +269,50 @@ class FinalizationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Job execution Failed"):
                 Finalization.execute(deployment, region, "events", probe=True)
 
+    def test_execution_start_filters_unsupported_job_template_properties(self):
+        deployment = self.runner(apply=True)
+        region = deployment.regions[0]
+        job_id = rid(region["resourceGroup"], "Microsoft.App/jobs", f"job-{region['prefix']}-events")
+        payloads = []
+
+        def query(*args):
+            if args[:2] == ("resource", "show"):
+                return {"properties": {
+                    "provisioningState": "Succeeded",
+                    "template": {
+                        "containers": [{
+                            "name": "worker",
+                            "image": "registry/image@sha256:" + "a" * 64,
+                            "command": ["python", "job.py"],
+                            "args": ["events"],
+                            "env": [{"name": "REPLICATION_ENABLED", "value": "false"}],
+                            "resources": {"cpu": 0.5, "memory": "1Gi"},
+                            "volumeMounts": [{"mountPath": "/tmp", "volumeName": "data"}],
+                            "probes": [{"type": "Liveness"}],
+                        }],
+                        "volumes": [{"name": "data", "storageType": "EmptyDir"}],
+                        "initContainers": [],
+                    },
+                }}
+            if args[:3] == ("rest", "--method", "post"):
+                body = Path(args[args.index("--body") + 1].removeprefix("@"))
+                payloads.append(json.loads(body.read_text()))
+                return {"id": job_id + "/executions/probe"}
+            if args[:3] == ("rest", "--method", "get"):
+                return {"id": job_id + "/executions/probe", "properties": {"status": "Succeeded"}}
+            raise AssertionError(args)
+
+        deployment.query.side_effect = query
+        with tempfile.TemporaryDirectory() as directory:
+            deployment.directory = Path(directory)
+            Finalization.execute(deployment, region, "events", probe=True)
+        self.assertEqual(set(payloads[0]), {"containers"})
+        self.assertEqual(payloads[0]["containers"][0]["args"], ["probe"])
+        self.assertEqual(
+            set(payloads[0]["containers"][0]),
+            {"name", "image", "command", "args", "env", "resources"},
+        )
+
     def test_failed_inventory_is_persisted_and_does_not_finalize(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
