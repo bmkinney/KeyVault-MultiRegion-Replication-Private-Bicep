@@ -82,7 +82,7 @@ class Finalization(DelegatedDeployment):
                 return
             if status in ("Failed", "Stopped"):
                 raise RuntimeError(f"Job execution {status}: {execution_id}; inspect console/system logs")
-            if status not in ("Running", "Processing", "Pending", "Starting"):
+            if status not in ("Running", "Processing", "Pending", "Starting", "Unknown", "Degraded"):
                 raise ValueError(f"Unknown job execution state {status}: {execution_id}")
             self.sleep(min(5, max(0, deadline - self.clock())))
         raise TimeoutError(f"Job deadline exceeded: {execution_id}; execution may still run; inspect before retrying")

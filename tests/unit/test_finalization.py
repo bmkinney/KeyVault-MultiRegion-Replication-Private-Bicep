@@ -313,6 +313,31 @@ class FinalizationTests(unittest.TestCase):
             {"name", "image", "command", "args", "env", "resources"},
         )
 
+    def test_transient_unknown_execution_status_is_polled_to_completion(self):
+        deployment = self.runner(apply=True)
+        deployment.sleep = Mock()
+        region = deployment.regions[0]
+        job_id = rid(region["resourceGroup"], "Microsoft.App/jobs", f"job-{region['prefix']}-events")
+        statuses = iter(("Unknown", "Running", "Succeeded"))
+
+        def query(*args):
+            if args[:2] == ("resource", "show"):
+                return {"properties": {
+                    "provisioningState": "Succeeded",
+                    "template": {"containers": [{"name": "worker", "env": []}]},
+                }}
+            if args[:3] == ("rest", "--method", "post"):
+                return {"id": job_id + "/executions/probe"}
+            if args[:3] == ("rest", "--method", "get"):
+                return {"id": job_id + "/executions/probe", "properties": {"status": next(statuses)}}
+            raise AssertionError(args)
+
+        deployment.query.side_effect = query
+        with tempfile.TemporaryDirectory() as directory:
+            deployment.directory = Path(directory)
+            Finalization.execute(deployment, region, "events", probe=True)
+        self.assertIn(region["side"] + "-probe", deployment.completed)
+
     def test_failed_inventory_is_persisted_and_does_not_finalize(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
