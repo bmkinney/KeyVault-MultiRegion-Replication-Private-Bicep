@@ -264,10 +264,17 @@ class FinalizationTests(unittest.TestCase):
             {"id": job_id + "/executions/test"},
             {"id": job_id + "/executions/test", "properties": {"status": "Failed"}},
         ]
+        deployment.stop = Mock(return_value='MRKV {"outcome":"failure","stage":"probe","errorType":"HttpResponseError"}')
         with tempfile.TemporaryDirectory() as directory:
             deployment.directory = Path(directory)
             with self.assertRaisesRegex(RuntimeError, "Job execution Failed"):
                 Finalization.execute(deployment, region, "events", probe=True)
+        deployment.stop.assert_called_once_with(
+            "containerapp", "job", "logs", "show",
+            "--name", f"job-{region['prefix']}-events", "--resource-group", region["resourceGroup"],
+            "--execution", "test", "--container", "worker",
+            "--tail", "200", "--format", "text", "--subscription", SUB,
+        )
 
     def test_execution_start_filters_unsupported_job_template_properties(self):
         deployment = self.runner(apply=True)

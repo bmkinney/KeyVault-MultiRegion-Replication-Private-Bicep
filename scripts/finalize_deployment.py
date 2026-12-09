@@ -81,6 +81,17 @@ class Finalization(DelegatedDeployment):
                 self.emit(f"Verified job execution: {execution_id}")
                 return
             if status in ("Failed", "Stopped"):
+                try:
+                    logs = self.stop(
+                        "containerapp", "job", "logs", "show",
+                        "--name", job_name, "--resource-group", region["resourceGroup"],
+                        "--execution", execution_id.rsplit("/", 1)[1], "--container", "worker",
+                        "--tail", "200", "--format", "text", "--subscription", self.subscription,
+                    )
+                except (RuntimeError, ValueError, TypeError, OSError, subprocess.SubprocessError) as log_error:
+                    self.emit(f"Could not retrieve job execution logs: {log_error}")
+                else:
+                    self.emit(logs or "Job failed without console output; inspect Container Apps system events.")
                 raise RuntimeError(f"Job execution {status}: {execution_id}; inspect console/system logs")
             if status not in ("Running", "Processing", "Pending", "Starting", "Unknown", "Degraded"):
                 raise ValueError(f"Unknown job execution state {status}: {execution_id}")
