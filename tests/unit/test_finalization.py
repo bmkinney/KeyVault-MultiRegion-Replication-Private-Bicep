@@ -276,6 +276,40 @@ class FinalizationTests(unittest.TestCase):
             "--tail", "200", "--format", "text", "--subscription", SUB,
         )
 
+    def test_failed_job_without_replicas_queries_environment_system_logs(self):
+        deployment = self.runner(apply=True)
+        region = deployment.regions[0]
+        job_id = rid(region["resourceGroup"], "Microsoft.App/jobs", f"job-{region['prefix']}-events")
+        customer_id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        outputs = []
+        deployment.emit = outputs.append
+
+        def query(*args):
+            if args[:2] == ("resource", "show") and args[args.index("--ids") + 1] == job_id:
+                return {"properties": {
+                    "provisioningState": "Succeeded",
+                    "template": {"containers": [{"name": "worker", "env": []}]},
+                }}
+            if args[:3] == ("rest", "--method", "post"):
+                return {"id": job_id + "/executions/failed"}
+            if args[:3] == ("rest", "--method", "get"):
+                return {"id": job_id + "/executions/failed", "properties": {"status": "Failed"}}
+            if args[:2] == ("resource", "show") and args[args.index("--ids") + 1] == region["workspaceId"]:
+                return {"properties": {"customerId": customer_id}}
+            if args[:3] == ("monitor", "log-analytics", "query"):
+                analytics = args[args.index("--analytics-query") + 1]
+                self.assertIn(f"'{job_id.rsplit('/', 1)[1]}'", analytics)
+                return [{"TimeGenerated": "2026-12-16T00:00:00Z", "Payload": "ErrImagePull"}]
+            raise AssertionError(args)
+
+        deployment.query.side_effect = query
+        deployment.stop = Mock(return_value="No replicas found for execution")
+        with tempfile.TemporaryDirectory() as directory:
+            deployment.directory = Path(directory)
+            with self.assertRaisesRegex(RuntimeError, "Job execution Failed"):
+                Finalization.execute(deployment, region, "events", probe=True)
+        self.assertTrue(any("ErrImagePull" in line for line in outputs))
+
     def test_execution_start_filters_unsupported_job_template_properties(self):
         deployment = self.runner(apply=True)
         region = deployment.regions[0]

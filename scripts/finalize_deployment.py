@@ -92,11 +92,44 @@ class Finalization(DelegatedDeployment):
                     self.emit(f"Could not retrieve job execution logs: {log_error}")
                 else:
                     self.emit(logs or "Job failed without console output; inspect Container Apps system events.")
+                self.system_job_diagnostics(region, job_name, execution_id)
                 raise RuntimeError(f"Job execution {status}: {execution_id}; inspect console/system logs")
             if status not in ("Running", "Processing", "Pending", "Starting", "Unknown", "Degraded"):
                 raise ValueError(f"Unknown job execution state {status}: {execution_id}")
             self.sleep(min(5, max(0, deadline - self.clock())))
         raise TimeoutError(f"Job deadline exceeded: {execution_id}; execution may still run; inspect before retrying")
+
+    def system_job_diagnostics(self, region, job_name, execution_id):
+        workspace_id = region.get("workspaceId")
+        if not workspace_id:
+            self.emit("Container Apps system logs unavailable: no workspace ID was audited for this environment.")
+            return
+        execution_name = execution_id.rsplit("/", 1)[1]
+        try:
+            workspace = self.query(
+                "resource", "show", "--ids", workspace_id, "--subscription", workspace_id.split("/")[2],
+            )
+            customer_id = workspace["properties"]["customerId"]
+            query = (
+                "ContainerAppSystemLogs_CL\n"
+                "| where TimeGenerated > ago(2h)\n"
+                f"| extend Payload = tostring(pack_all())\n"
+                f"| where Payload contains '{job_name}' or Payload contains '{execution_name}'\n"
+                "| project TimeGenerated, Payload\n"
+                "| order by TimeGenerated asc"
+            )
+            result = self.query(
+                "monitor", "log-analytics", "query", "--workspace", customer_id, "--analytics-query", query,
+            )
+            records = result if isinstance(result, list) else (
+                result.get("value") or result.get("tables") or []
+            )
+            if records:
+                self.emit("Container Apps system diagnostics: " + json.dumps(records, separators=(",", ":")))
+            else:
+                self.emit("Container Apps system query returned no matching records; inspect environment system events in the portal.")
+        except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, StopIteration) as error:
+            self.emit(f"Could not retrieve Container Apps system diagnostics: {error}")
 
     def _run(self):
         if not self.report["readyForDeploymentPreview"]:
